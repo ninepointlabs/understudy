@@ -2127,6 +2127,7 @@ def cmd_status(args):
         "role": cfg["role"], "folder": cfg["folder"], "folderPath": str(folder), "folderExists": folder.is_dir(),
         "listPath": str(shared), "listExists": shared.is_file(), "importedExists": IMPORTED.is_file(),
         "label": cfg["label"], "autoExport": cfg["auto_export"], "configPath": str(CONFIG_FILE),
+        "python": "%d.%d.%d" % sys.version_info[:3],
     }
     for p, k in ((shared, "listGeneratedAt"), (IMPORTED, "importedGeneratedAt")):
         try:

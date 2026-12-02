@@ -1,0 +1,259 @@
+import QtQuick
+import Quickshell
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+import "About.js" as About
+
+// Understudy's About page: who made it, its version and license, where to
+// get help, and what it does with your data. Understudy.qml swaps it in for
+// the list (the header info button, ? or F1); Back or Esc returns to the list.
+Column {
+  id: root
+
+  property color foreground: Commons.Color.foreground
+  property color accent: Commons.Color.accent
+  property color dim: Util.alpha(foreground, 0.55)
+  property string fontFamily: Style.font.family
+  property string icon: ""
+  property string version: ""
+  property string licenseText: ""
+  property var versions: ({ quickshell: "", qt: "", python: "" })
+  property string desktop: (Quickshell.env("XDG_CURRENT_DESKTOP") || "unknown desktop") + ", " + Qt.platform.pluginName
+  property bool showLicense: false
+  property string notice: ""
+
+  signal backRequested()
+
+  readonly property string details: About.details(root.version, root.versions, root.desktop)
+  readonly property real labelWidth: Style.space(80)
+
+  function copy(text, what) {
+    Quickshell.clipboardText = text
+    root.notice = what + " copied"
+    noticeTimer.restart()
+  }
+
+  spacing: Style.space(12)
+  onVisibleChanged: { root.showLicense = false; root.notice = "" }
+
+  Timer { id: noticeTimer; interval: 2500; onTriggered: root.notice = "" }
+
+  Button {
+    id: backButton
+    objectName: "aboutBack"
+    iconText: "󰁍"
+    text: "Back"
+    tooltipText: "Back to the list (Esc)"
+    foreground: root.foreground
+    accent: root.accent
+    fontFamily: root.fontFamily
+    fontSize: Style.font.bodySmall
+    onClicked: root.backRequested()
+  }
+
+  Row {
+    width: parent.width
+    spacing: Style.space(14)
+
+    Text {
+      id: appIcon
+      textFormat: Text.PlainText
+      text: root.icon
+      color: root.accent
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.display * 1.5
+      anchors.verticalCenter: parent.verticalCenter
+    }
+
+    Column {
+      width: parent.width - appIcon.width - parent.spacing
+      spacing: Style.space(3)
+      anchors.verticalCenter: parent.verticalCenter
+
+      Text {
+        textFormat: Text.PlainText
+        text: About.NAME
+        color: root.foreground
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.title
+        font.bold: true
+      }
+      Text {
+        textFormat: Text.PlainText
+        width: parent.width
+        wrapMode: Text.WordWrap
+        text: About.TAGLINE
+        color: root.dim
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+      }
+      Text {
+        objectName: "aboutVersion"
+        textFormat: Text.PlainText
+        text: "Version " + (root.version || "unknown")
+        color: root.dim
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+      }
+    }
+  }
+
+  PanelSeparator { foreground: root.foreground }
+
+  Grid {
+    width: parent.width
+    columns: 2
+    columnSpacing: Style.space(12)
+    rowSpacing: Style.space(8)
+    verticalItemAlignment: Grid.AlignVCenter
+
+    Text { width: root.labelWidth; text: "Made by"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
+    Text { text: About.ORGANIZATION; textFormat: Text.PlainText; color: root.foreground; font.family: root.fontFamily; font.pixelSize: Style.font.bodySmall }
+
+    Text { width: root.labelWidth; text: "Created"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
+    Text { text: About.CREATED; textFormat: Text.PlainText; color: root.foreground; font.family: root.fontFamily; font.pixelSize: Style.font.bodySmall }
+
+    Text { width: root.labelWidth; text: "License"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
+    Row {
+      spacing: Style.space(6)
+      Text {
+        objectName: "aboutLicenseSummary"
+        anchors.verticalCenter: parent.verticalCenter
+        textFormat: Text.PlainText
+        text: About.licenseSummary(root.licenseText) || "MIT License"
+        color: root.foreground
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+      }
+      Button {
+        objectName: "aboutLicense"
+        text: root.showLicense ? "Hide" : "Read it"
+        foreground: root.foreground
+        accent: root.accent
+        fontFamily: root.fontFamily
+        fontSize: Style.font.caption
+        onClicked: root.showLicense = !root.showLicense
+      }
+    }
+
+    Text { width: root.labelWidth; text: "Support"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
+    Row {
+      spacing: Style.space(6)
+      Text {
+        anchors.verticalCenter: parent.verticalCenter
+        textFormat: Text.PlainText
+        text: About.SUPPORT_EMAIL
+        color: root.foreground
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+      }
+      Button {
+        objectName: "aboutEmail"
+        text: "Email"
+        tooltipText: "Opens your mail app with the version details filled in"
+        foreground: root.foreground
+        accent: root.accent
+        fontFamily: root.fontFamily
+        fontSize: Style.font.caption
+        onClicked: Qt.openUrlExternally(About.mailto(root.version, root.details))
+      }
+      Button {
+        objectName: "aboutCopyEmail"
+        text: "Copy"
+        foreground: root.foreground
+        accent: root.accent
+        fontFamily: root.fontFamily
+        fontSize: Style.font.caption
+        onClicked: root.copy(About.SUPPORT_EMAIL, "Address")
+      }
+    }
+
+    Text { width: root.labelWidth; text: "Built with"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
+    Text {
+      objectName: "aboutBuiltWith"
+      textFormat: Text.PlainText
+      text: About.builtWith(root.versions)
+      color: root.foreground
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.bodySmall
+    }
+  }
+
+  Rectangle {
+    width: parent.width
+    height: Style.space(170)
+    visible: root.showLicense
+    color: "transparent"
+    radius: Style.cornerRadius
+    border.width: 1
+    border.color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.25)
+
+    Flickable {
+      id: licenseView
+      anchors.fill: parent
+      anchors.margins: Style.space(8)
+      clip: true
+      contentHeight: licenseBody.implicitHeight
+      boundsBehavior: Flickable.StopAtBounds
+
+      Text {
+        id: licenseBody
+        objectName: "aboutLicenseText"
+        width: licenseView.width
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
+        text: About.licenseBody(root.licenseText) || "LICENSE could not be read from the plugin folder."
+        color: root.dim
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+      }
+    }
+  }
+
+  PanelSeparator { foreground: root.foreground }
+
+  Text {
+    width: parent.width
+    text: "PRIVACY"
+    color: root.dim
+    font.family: root.fontFamily
+    font.pixelSize: Style.font.caption
+    font.bold: true
+  }
+  Text {
+    objectName: "aboutPrivacy"
+    width: parent.width
+    wrapMode: Text.WordWrap
+    textFormat: Text.PlainText
+    text: About.PRIVACY
+    color: root.foreground
+    font.family: root.fontFamily
+    font.pixelSize: Style.font.caption
+    lineHeight: 1.15
+  }
+
+  Row {
+    width: parent.width
+    spacing: Style.space(8)
+    layoutDirection: Qt.RightToLeft
+
+    Button {
+      objectName: "aboutCopyDetails"
+      text: "Copy version details"
+      bordered: true
+      foreground: root.foreground
+      accent: root.accent
+      fontFamily: root.fontFamily
+      fontSize: Style.font.bodySmall
+      onClicked: root.copy(root.details, "Version details")
+    }
+    Text {
+      anchors.verticalCenter: parent.verticalCenter
+      text: root.notice
+      color: root.dim
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+    }
+  }
+}

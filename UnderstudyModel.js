@@ -70,7 +70,9 @@ function parseStatus(text) {
     listGeneratedAt: str(s.listGeneratedAt),
     importedGeneratedAt: str(s.importedGeneratedAt),
     label: str(s.label),
-    autoExport: s.autoExport === true
+    autoExport: s.autoExport === true,
+    // The helper's Python version, for the About page's "Built with".
+    python: /^[0-9][0-9A-Za-z.+-]{0,31}$/.test(str(s.python)) ? str(s.python) : ""
   }
 }
 

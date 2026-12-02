@@ -8,6 +8,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "UnderstudyModel.js" as Model
+import "About.js" as About
 
 // Understudy — make a second Omarchy laptop match the main one.
 //
@@ -61,10 +62,12 @@ Item {
   property string promptKind: ""
   property string promptText: ""
   property bool autoExported: false
+  // The About page (header info button, ? or F1) shows in place of the list.
+  property bool aboutOpen: false
 
   // Menu surface tokens so themes that style the menu style this too.
-  property color background: Color.menu.background
-  property color foreground: Color.menu.text
+  property color background: Commons.Color.menu.background
+  property color foreground: Commons.Color.menu.text
   property color border: Commons.Color.menu.border
   property var borderSpec: Border.surfaceSpec("menu", "border", border, Math.max(1, Style.space(2)))
   property color scrim: Commons.Color.menu.scrim
@@ -84,6 +87,15 @@ Item {
   property int cardWidth: Math.min(Style.space(900), panel.width - Style.gapsOut * 2)
   property int cardHeight: Math.min(Style.space(680), panel.height - Style.gapsOut * 2)
 
+  // About page facts, read from the plugin's own files while it is shown.
+  FileView { id: manifestFile; path: root.aboutOpen ? root.sourceDir + "/manifest.json" : "" }
+  FileView { id: licenseFile; path: root.aboutOpen ? root.sourceDir + "/LICENSE" : "" }
+  readonly property var aboutVersions: ({
+    quickshell: About.probedVersion(function(a, b) { return Quickshell.hasVersion(a, b) }, 0),
+    qt: About.probedVersion(function(a, b) { return Quickshell.hasQtVersion(a, b) }, 6),
+    python: root.status ? root.status.python : ""
+  })
+
   // ------------------------------------------------------------ lifecycle
 
   function isOpen() {
@@ -98,6 +110,7 @@ Item {
     root.panelOpen = false
     root.keepShown = ({})
     root.autoExported = false
+    root.aboutOpen = false
     root.say("", false)
     root.reload()
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
@@ -105,6 +118,7 @@ Item {
 
   function close() {
     root.confirmOpen = false
+    root.aboutOpen = false
     root.opened = false
   }
 
@@ -125,6 +139,17 @@ Item {
       if (typeof root.shell.isPluginOpen === "function" && root.shell.isPluginOpen(root.selfId) === true)
         root.open("{}")
     })
+  }
+
+  // Shows or leaves the About page. A half-typed path is dropped; the list,
+  // the commands view and the category panel are where they were on Back.
+  function setAbout(on) {
+    root.aboutOpen = on === true
+    if (root.aboutOpen) {
+      root.promptKind = ""
+      aboutScroll.contentY = 0
+    }
+    Qt.callLater(function() { keyCatcher.forceActiveFocus() })
   }
 
   // ---------------------------------------------------------------- model
@@ -552,6 +577,24 @@ Item {
       return
     }
 
+    // ? (or F1) opens and closes About; no other key here uses either.
+    if (!ctrl && (key === Qt.Key_Question || key === Qt.Key_F1 || event.text === "?")) {
+      root.setAbout(!root.aboutOpen)
+      event.accepted = true
+      return
+    }
+
+    if (root.aboutOpen) {
+      var page = aboutScroll.height * 0.8
+      var dy = key === Qt.Key_Down ? 40 : key === Qt.Key_Up ? -40 : key === Qt.Key_PageDown ? page : key === Qt.Key_PageUp ? -page
+        : key === Qt.Key_Home ? -aboutScroll.contentHeight : key === Qt.Key_End ? aboutScroll.contentHeight : 0
+      if (key === Qt.Key_Escape) root.setAbout(false)
+      else if (dy !== 0) aboutScroll.contentY = Math.max(0, Math.min(aboutScroll.contentHeight - aboutScroll.height, aboutScroll.contentY + dy))
+      else return
+      event.accepted = true
+      return
+    }
+
     if (root.panelOpen) {
       if (key === Qt.Key_Escape || key === Qt.Key_C) root.togglePanel()
       else if (key === Qt.Key_Down) root.select(1)
@@ -638,12 +681,13 @@ Item {
 
   function hintsText() {
     if (root.promptKind !== "") return "⏎ ok   esc cancel"
-    if (root.planOpen) return "↑↓ scroll   esc back"
-    if (root.panelOpen) return root.role === "secondary" ? "space skip on this laptop   ⏎ show only this   esc back" : "⏎ show only this   esc back"
-    if (root.role === "main") return "S scan   ⏎/E export   P export to…   A auto-export   C categories   G group   ←→ fold   F folder   tab role"
-    if (root.role === "secondary" && root.current && root.current.rowType === "removed") return "Y copy the command   X stop reminding   ↑↓ move   esc close"
-    if (root.role === "secondary") return "space tick   ←→ fold   C categories   G group   D commands   ⏎ install   I import   H " + (root.showAll ? "hide" : "all") + "   tab role"
-    return "M main   S secondary   esc close"
+    if (root.aboutOpen) return "↑↓ scroll   ?/esc back"
+    if (root.planOpen) return "↑↓ scroll   ? about   esc back"
+    if (root.panelOpen) return root.role === "secondary" ? "space skip on this laptop   ⏎ show only this   ? about   esc back" : "⏎ show only this   ? about   esc back"
+    if (root.role === "main") return "S scan   ⏎/E export   P export to…   A auto-export   C categories   G group   ←→ fold   F folder   tab role   ? about"
+    if (root.role === "secondary" && root.current && root.current.rowType === "removed") return "Y copy the command   X stop reminding   ↑↓ move   ? about   esc close"
+    if (root.role === "secondary") return "space tick   ←→ fold   C categories   G group   D commands   ⏎ install   I import   H " + (root.showAll ? "hide" : "all") + "   tab role   ? about"
+    return "M main   S secondary   ? about   esc close"
   }
 
   function emptyText() {
@@ -781,9 +825,11 @@ Item {
           }
 
           Text {
-            anchors.right: parent.right
+            anchors.right: aboutButton.left
+            anchors.rightMargin: Style.spacing.md
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width * 0.5
+            width: parent.width * 0.5 - aboutButton.width - Style.spacing.md
+            visible: !root.aboutOpen
             horizontalAlignment: Text.AlignRight
             elide: Text.ElideLeft
             textFormat: Text.PlainText
@@ -796,12 +842,26 @@ Item {
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall
           }
+
+          Button {
+            id: aboutButton
+            objectName: "aboutButton"
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            iconText: "󰋽"
+            tooltipText: root.aboutOpen ? "Back to the list (?)" : "About Understudy (?)"
+            selected: root.aboutOpen
+            foreground: root.foreground
+            accent: root.accent
+            fontFamily: root.fontFamily
+            onClicked: root.setAbout(!root.aboutOpen)
+          }
         }
 
         // Where the list lives, and when it was written.
         Text {
           width: parent.width
-          visible: root.role !== "" && root.status !== null
+          visible: !root.aboutOpen && root.role !== "" && root.status !== null
           textFormat: Text.PlainText
           elide: Text.ElideMiddle
           text: !root.status ? ""
@@ -821,14 +881,15 @@ Item {
         Item {
           id: body
           width: parent.width
-          height: parent.height - root.headerHeight - footer.height - Style.normalBorderWidth - Style.font.caption - root.contentSpacing * 4
+          height: parent.height - root.headerHeight - footer.height - Style.normalBorderWidth - root.contentSpacing * 3
+            - (root.aboutOpen ? 0 : Style.font.caption + root.contentSpacing)
             - (promptBar.visible ? promptBar.height + root.contentSpacing : 0)
           clip: true
 
           ListView {
             id: resultList
             anchors.fill: parent
-            visible: !root.planOpen
+            visible: !root.planOpen && !root.aboutOpen
             model: displayModel
             clip: true
             spacing: Style.space(2)
@@ -953,7 +1014,7 @@ Item {
           Flickable {
             id: planView
             anchors.fill: parent
-            visible: root.planOpen
+            visible: root.planOpen && !root.aboutOpen
             clip: true
             contentWidth: width
             contentHeight: planTextItem.implicitHeight
@@ -975,7 +1036,7 @@ Item {
             anchors.centerIn: parent
             width: parent.width - root.contentMargin * 2
             spacing: Style.spacing.lg
-            visible: !root.planOpen && displayModel.count === 0
+            visible: !root.planOpen && !root.aboutOpen && displayModel.count === 0
 
             Text {
               textFormat: Text.PlainText
@@ -1022,6 +1083,33 @@ Item {
                 fontFamily: root.fontFamily
                 onClicked: root.setRole("secondary")
               }
+            }
+          }
+
+          // About: in place of the list, scrolled with the wheel or ↑↓.
+          Flickable {
+            id: aboutScroll
+            anchors.fill: parent
+            visible: root.aboutOpen
+            clip: true
+            contentWidth: width
+            contentHeight: aboutView.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+
+            AboutView {
+              id: aboutView
+              objectName: "aboutView"
+              width: aboutScroll.width
+              visible: root.aboutOpen
+              foreground: root.foreground
+              accent: root.selectedText
+              dim: root.dim
+              fontFamily: root.fontFamily
+              icon: "󰑓"
+              version: About.manifestVersion(manifestFile.loaded ? manifestFile.text() : "")
+              licenseText: licenseFile.loaded ? licenseFile.text() : ""
+              versions: root.aboutVersions
+              onBackRequested: root.setAbout(false)
             }
           }
         }
