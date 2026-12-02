@@ -135,6 +135,7 @@ shared folder has a newer list later, the newer one wins.
 | ← / → , Space on a section | fold or unfold a category |
 | F | change the shared folder |
 | Tab | switch this laptop to Secondary |
+| ? / F1 | About: version, license, support and privacy (or the 󰋽 button in the header; Esc goes back) |
 | Esc | close |
 
 Scan and export change nothing on the main laptop except the list file.
@@ -156,6 +157,7 @@ Scan and export change nothing on the main laptop except the list file.
 | F | change the shared folder |
 | Tab | switch this laptop to Main |
 | Ctrl+R | read the list again |
+| ? / F1 | About: version, license, support and privacy (or the 󰋽 button in the header; Esc goes back) |
 | Esc | close the commands, then close |
 
 Each item has a short note: the repo it comes from, the URL, or why it can't
@@ -436,6 +438,7 @@ tests/main_test.sh        # scan and export, against a fake main laptop
 tests/secondary_test.sh   # diff, dry run, apply, hostile lists, against a fake second laptop
 tests/model_test.sh       # the overlay's model, in node
 tests/menu_test.sh        # setup omarchy / remove omarchy, on copies of a menu file
+tests/about_test.sh       # the About page: version, license, support, privacy and keys, in node
 ```
 
 Every external command (pacman, yay, git, flatpak, sudo, the omarchy commands,

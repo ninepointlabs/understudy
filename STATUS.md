@@ -139,3 +139,50 @@ On the Surface (secondary):
 - Everything in v0.1's caveats still applies.
 
 DONE
+
+---
+
+# About screen — 2026-12-02
+
+- **Branch:** `feat/about-screen`, from `origin/main` at `338e6bd`. Brief: designer-briefs/about-screens-2026-12-02, section 5.1.
+- No version bump (manifest stays 0.2.0), no tag, no release.
+
+## What shipped
+
+| What | Where |
+|---|---|
+| Dogear-model About page: icon, name, tagline, `Version {manifest}`; Made by Nine Point Labs; Created October 2026 (first commit 2026-10-30); License summary from `LICENSE` with Read it / Hide (scrollable full text, hidden again each time About opens); Support help@ninepointlabs.com with Email (mailto, subject `Understudy {version}`, body only `--` + version details) and Copy; Built with (Quickshell, Qt probed with `Quickshell.hasVersion`/`hasQtVersion`, Python from the helper); Privacy; Copy version details (name+version, built with, `$XDG_CURRENT_DESKTOP` + Qt platform plugin) with a short "copied" notice | `About.js` (facts, testable in node), `AboutView.qml` |
+| A full-card page in the overlay, in place of the list (header stays). Opened by the 󰋽 button on the header row, or `?` / `F1` (neither was used by any key handler); Back, `Esc` or `?` returns to the list; Esc on the list still closes the overlay. ↑↓/PgUp/PgDn/Home/End scroll it. Reopening the overlay starts on the list. `?` while typing a path stays text | `Understudy.qml` (`aboutOpen`, `setAbout`, `handleKey`, `hintsText`, `FileView`s for `manifest.json` and `LICENSE`) |
+| `understudy status --json` gains `python` (the helper's own Python version) for Built with | `bin/understudy` `cmd_status`, `UnderstudyModel.js` `parseStatus` |
+| README: `? / F1` row in both key tables, `tests/about_test.sh` in Tests | `README.md` |
+| **Fix (separate commit):** the overlay read its colors as bare `Color.menu.…`, which on Qt 6.12 is QtQuick's own `Color` singleton, so every surface color was undefined (black). Now `Commons.Color`, as the Omarchy shell writes it | `Understudy.qml` |
+
+Privacy text (About.js) follows the README's "What it does not do" and "Safety" and does not claim no network: export (the overlay's
+is not `--offline`) checks theme/plugin URLs with an anonymous `git ls-remote`; install, only after you confirm in a terminal,
+downloads from pacman mirrors, the AUR, Flatpak remotes, the git hosts and web apps' sites.
+
+Nothing to add to a file list: there is no `install.sh` and the manifest has no file list; `omarchy plugin add` clones the repo, so
+`About.js` and `AboutView.qml` ship next to `Understudy.qml`. `omarchy plugin validate .` passes.
+
+## Tests
+
+| Script | Result |
+|---|---|
+| `tests/main_test.sh` | 93 passed, 0 failed (one new: status reports the Python version) |
+| `tests/secondary_test.sh` | 140 passed, 0 failed |
+| `tests/model_test.sh` | 68 passed, 0 failed |
+| `tests/menu_test.sh` | 43 passed, 0 failed |
+| `tests/about_test.sh` (new, node) | 67 passed, 0 failed |
+
+`about_test.sh` checks the version against `manifest.json`, the license summary/text against `LICENSE`, Created against
+`git log`, the support address and mailto, the privacy text against the README sentences and the helper/overlay code (ls-remote,
+export not offline, default folder, config/state dirs), that About runs no command, and that `?`/F1 are not used by any other key.
+
+## Rendered
+
+A headless Quickshell 0.3.2 run (`QT_QPA_PLATFORM=offscreen`, scratch HOME, real `/usr/share/omarchy/shell` Commons/Ui) loaded the
+real `Understudy.qml` with only the layer-shell `PanelWindow` swapped for a plain item (no headless Wayland compositor on TUF).
+Screenshots in tokyo-night and flexoki-light, with and without the license, are in the PR. The same run drove `handleKey`: `?`
+opens, F1 opens, Esc goes back with the overlay still open, Esc on the list closes, `?` in the path prompt is text.
+
+Not checked: the live layer-shell overlay on the desktop, and Email/Copy were not clicked (no mail client or clipboard touched).

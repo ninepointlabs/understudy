@@ -257,6 +257,7 @@ check "a bad role is refused" bash -c '! "$@" 2>/dev/null' _ us role boss
 check "label can be set" us config label "tuf"
 check "a hostile folder is refused" bash -c '! "$@" 2>/dev/null' _ us config folder "relative/path"
 check "status reports the folder" test "$(us status --json | jq -r .folderExists)" = true
+check "status reports the helper's Python version (for About)" test "$(us status --json | jq -r .python)" = "$(/usr/bin/python3 -I -S -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])')"
 us export --offline >/dev/null
 check "the label goes in the list" grep -qx 'label = "tuf"' "$L"
 
